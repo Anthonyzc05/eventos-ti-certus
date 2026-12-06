@@ -36,7 +36,11 @@ export function AuthProvider({ children }) {
       // 2) El dominio incluye a todos los estudiantes. Cualquiera con cuenta institucional
       //    puede tener sesión (para inscribirse a un evento), pero solo quien esté en la
       //    colección "admins" de Firestore es administrador y entra al panel.
+      //    El campo "rol" del documento define qué puede hacer:
+      //      - "editor" (o sin campo): crea, edita y consulta.
+      //      - "lector": solo consulta (las reglas de Firestore también lo impiden escribir).
       let esAdmin = false;
+      let rol = 'editor';
       try {
         // Si Firestore no responde en 10 s, mostramos un error en vez de quedarnos esperando.
         const snap = await Promise.race([
@@ -46,13 +50,23 @@ export function AuthProvider({ children }) {
           ),
         ]);
         esAdmin = snap.exists();
+        // Igual que en las reglas: cualquier valor distinto de "editor" es solo lectura.
+        if (esAdmin) rol = snap.data().rol ?? 'editor';
         setError('');
       } catch (e) {
         // Si no se pudo verificar, la persona queda como no administradora; el login muestra el motivo.
         console.error('Error al consultar admins:', e);
         setError(`${MENSAJES.verificacion} (código: ${e.code || e.message})`);
       }
-      setUsuario({ uid: u.uid, correo, nombre: u.displayName || correo, foto: u.photoURL || '', esAdmin });
+      setUsuario({
+        uid: u.uid,
+        correo,
+        nombre: u.displayName || correo,
+        foto: u.photoURL || '',
+        esAdmin,
+        rol,
+        puedeEditar: esAdmin && rol === 'editor',
+      });
       setCargando(false);
     });
     return cancelar;

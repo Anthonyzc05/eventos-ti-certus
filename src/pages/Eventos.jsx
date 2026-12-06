@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../AuthContext';
 import { listarEventos, formatearFecha } from '../lib/eventos';
 import Afiche from '../components/Afiche';
 import { yaOcurrio } from '../lib/validacion';
@@ -65,6 +66,8 @@ export default function Eventos() {
   const [compartir, setCompartir] = useState(null); // evento cuyo enlace y QR se muestran
   const { state } = useLocation();
   const navigate = useNavigate();
+  const { usuario } = useAuth();
+  const puedeEditar = usuario.puedeEditar; // los lectores solo consultan
   const [aviso, setAviso] = useState(state?.aviso || '');
 
   const cargar = useCallback(async () => {
@@ -126,10 +129,16 @@ export default function Eventos() {
       <header className="hero">
         <div className="hero__texto">
           <h1>Eventos</h1>
-          <p>Registra una vez cada evento; con sus datos se generan el arte y los textos.</p>
-          <Link to="/eventos/nuevo" className="boton-hero">
-            + Nuevo evento
-          </Link>
+          <p>
+            {puedeEditar
+              ? 'Registra una vez cada evento; con sus datos se generan el arte y los textos.'
+              : 'Consulta los eventos, sus participantes y su difusión. Tu cuenta es de solo lectura.'}
+          </p>
+          {puedeEditar && (
+            <Link to="/eventos/nuevo" className="boton-hero">
+              + Nuevo evento
+            </Link>
+          )}
         </div>
         <Afiche variante="papel" className="hero__afiche hero__afiche--uno" />
         <Afiche variante="orquidea" className="hero__afiche hero__afiche--dos" />
@@ -195,10 +204,16 @@ export default function Eventos() {
       {!error && eventos && eventos.length === 0 && (
         <div className="estado-vacio">
           <h2>Aún no hay eventos</h2>
-          <p>Crea el primero y quedará listo para generar su arte y sus textos.</p>
-          <Link to="/eventos/nuevo" className="boton-primario">
-            + Nuevo evento
-          </Link>
+          {puedeEditar ? (
+            <>
+              <p>Crea el primero y quedará listo para generar su arte y sus textos.</p>
+              <Link to="/eventos/nuevo" className="boton-primario">
+                + Nuevo evento
+              </Link>
+            </>
+          ) : (
+            <p>Todavía no se ha registrado ningún evento.</p>
+          )}
         </div>
       )}
 
@@ -249,7 +264,7 @@ export default function Eventos() {
                     Participantes
                   </Link>
                 )}
-                {!yaOcurrio(e) && (
+                {puedeEditar && !yaOcurrio(e) && (
                   <Link to={`/eventos/${e.id}/editar`} className="boton-secundario boton-secundario--chico">
                     Editar
                   </Link>

@@ -25,6 +25,11 @@ export default function PanelLayout() {
         </nav>
 
         <div className="panel__usuario">
+          {!usuario.puedeEditar && (
+            <span className="panel__rol" title="Puedes consultar la información, pero no modificarla">
+              Solo lectura
+            </span>
+          )}
           {usuario.foto ? (
             <img src={usuario.foto} alt="" referrerPolicy="no-referrer" className="panel__avatar" />
           ) : (

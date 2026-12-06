@@ -12,6 +12,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
     }
 
+    // Editor = administrador con permiso de escritura. En su documento de "admins" el campo
+    // "rol" puede ser "editor" o "lector". Si el campo no existe, se asume "editor"
+    // (así los administradores que ya estaban registrados no pierden acceso).
+    // Un "lector" puede ver todo, pero no puede crear, editar ni borrar nada.
+    function esEditor() {
+      return esAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.get('rol', 'editor') == 'editor';
+    }
+
     // Cuenta institucional verificada (administrador o alumno).
     function esCertus() {
       return request.auth != null
@@ -19,7 +28,7 @@ service cloud.firestore {
         && request.auth.token.email.matches('.*@certus[.]edu[.]pe');
     }
 
-    // Cada persona solo puede consultar su propio documento (para saber si es admin).
+    // Cada persona solo puede consultar su propio documento (para saber si es admin y qué rol tiene).
     // Nadie puede crear ni editar admins desde la app: se agregan desde la consola de Firebase.
     match /admins/{correo} {
       allow get: if request.auth != null && request.auth.token.email == correo;
@@ -61,14 +70,16 @@ service cloud.firestore {
     // Eventos:
     // - Cualquier persona puede ABRIR un evento publicado si conoce su enlace (get),
     //   pero no puede listar todos los eventos.
-    // - Solo los administradores listan, crean, editan y borran.
+    // - Los administradores (editor o lector) listan y leen todos los eventos.
+    // - Solo los editores crean, editan y borran.
     match /eventos/{eventoId} {
       allow get: if esAdmin() || resource.data.estado == 'publicado';
-      allow list, delete: if esAdmin();
-      allow create: if esAdmin() && eventoValido(request.resource.data)
+      allow list: if esAdmin();
+      allow delete: if esEditor();
+      allow create: if esEditor() && eventoValido(request.resource.data)
                     && request.resource.data.creadoPor == request.auth.uid
                     && request.resource.data.get('inscritos', 0) == 0;
-      allow update: if (esAdmin() && eventoValido(request.resource.data)) || sumaSuInscripcion(eventoId);
+      allow update: if (esEditor() && eventoValido(request.resource.data)) || sumaSuInscripcion(eventoId);
     }
 
     // Inscripciones:
@@ -78,7 +89,7 @@ service cloud.firestore {
     // - Solo se puede inscribir a un evento que exista y esté publicado.
     // - Hay que tener sesión con una cuenta institucional, y el correo inscrito debe ser el de esa cuenta
     //   (nadie puede inscribir a otra persona).
-    // - Solo los administradores leen las inscripciones.
+    // - Los administradores (editor o lector) leen las inscripciones; solo los editores las modifican o borran.
     match /inscripciones/{inscripcionId} {
       allow create: if esCertus()
         && request.resource.data.correo == request.auth.token.email.lower()
@@ -97,7 +108,8 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/eventos/$(request.resource.data.eventoId)).data.estado == 'publicado'
         && getAfter(/databases/$(database)/documents/eventos/$(request.resource.data.eventoId)).data.get('inscritos', 0)
            == get(/databases/$(database)/documents/eventos/$(request.resource.data.eventoId)).data.get('inscritos', 0) + 1;
-      allow read, update, delete: if esAdmin();
+      allow read: if esAdmin();
+      allow update, delete: if esEditor();
     }
   }
 }

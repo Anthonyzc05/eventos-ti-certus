@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { actualizarEvento, crearEvento, MODALIDADES, obtenerEvento } from '../lib/eventos';
 import { procesarFoto } from '../lib/foto';
@@ -98,6 +98,9 @@ export default function EventoForm() {
       setGuardando(false);
     }
   }
+
+  // Los lectores no pueden crear ni editar: si entran por la URL, vuelven a la lista.
+  if (!usuario.puedeEditar) return <Navigate to="/eventos" replace />;
 
   if (cargando) return <p className="estado-carga">Cargando evento…</p>;
 

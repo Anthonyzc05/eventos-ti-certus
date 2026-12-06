@@ -198,6 +198,7 @@ p { margin: 0; }
 .panel__usuario { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .panel__avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
 .panel__avatar--inicial { display: grid; place-items: center; background: var(--orquidea); font-weight: 700; }
+.panel__rol { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4); white-space: nowrap; }
 .panel__correo { font-size: 13px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel__cabecera .boton-secundario { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
 .panel__cabecera .boton-secundario:hover { border-color: #fff; background: rgba(255,255,255,.08); }
